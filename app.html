@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ElimuPass</title>
+<link rel="manifest" href="/static/manifest.webmanifest">
+<meta name="theme-color" content="#0b6e4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ElimuPass">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<style>
+:root{
+    --ink:#14213d;
+    --green:#0b6e4f;
+    --bg:#f3f5f4
+}
+*{
+    box-sizing:border-box
+}
+body{
+    margin:0;font-family:system-ui,
+    "Segoe UI",sans-serif;
+    background:var(--bg);
+    color:var(--ink)
+}
+header{
+    background:var(--green);
+    color:#fff;
+    padding:calc(20px + env(safe-area-inset-top)) 16px 20px;
+    text-align:center
+}
+header h1{
+    margin:0;
+    font-size:1.6rem
+}
+main{
+    max-width:440px;
+    margin:0 auto;
+    padding:16px
+}
+section{
+    background:#fff;
+    border-radius:12px;
+    padding:18px;
+    margin-bottom:14px;
+    box-shadow:0 1px 4px #0002
+}
+h2{
+    margin:0 0 12px;
+    font-size:1.1rem
+}
+input,select,button{
+    width:100%;
+    font:inherit;
+    padding:11px;
+    border-radius:8px;
+    margin-bottom:10px
+}
+input,select{
+    border:1px solid #c5ccd3;
+    background:#fff
+}
+label{
+    display:block;
+    margin-bottom:10px
+}
+input[type=checkbox]{
+    width:auto;
+    margin:0 6px 0 0
+}
+button{
+    border:0;
+    background:var(--green);
+    color:#fff;font-weight:600;
+    cursor:pointer
+}
+button.link{
+    background:none;
+    color:var(--green);
+    margin:0
+}
+#msg{
+    position:sticky;
+    bottom:12px;
+    padding:12px;
+    border-radius:8px;
+    background:var(--ink);
+    color:#fff;
+    text-align:center
+}
+[hidden]{
+    display:none!important
+    }
+</style>
+</head>
+<body>
+<header>
+    <h1>ElimuPass</h1><div id="who">Your pass into your school</div>
+</header>
+<main>
+
+<section id="login"><h2>Log in</h2>
+<form id="fLogin">
+<input name="school_code" placeholder="School code (SCH-......)" required>
+<input name="phone" placeholder="Phone (07...)" required>
+<input name="password" type="password" placeholder="Password" required>
+<button>Log in</button></form>
+<button class="link" data-go="register">Register a new school</button></section>
+
+<section id="register" hidden><h2>Register your school</h2>
+<form id="fRegister">
+<input name="school_name" placeholder="School name" required>
+<select name="level"><option value="junior">Junior secondary</option><option value="senior">Senior secondary</option><option value="both">Both</option></select>
+<input name="county" placeholder="County" required>
+<input name="admin_name" placeholder="Your full name" required>
+<input name="phone" placeholder="Phone (07...)" required>
+<input name="password" type="password" placeholder="Password (10+ characters)" minlength="10" required>
+<button>Register</button></form>
+<button class="link" data-go="login">Back to log in</button></section>
+
+<section id="change" hidden><h2>Choose your own password</h2>
+<form id="fChange">
+<input name="current_password" type="password" placeholder="Temporary password" required>
+<input name="new_password" type="password" placeholder="New password (10+ characters)" minlength="10" required>
+<button>Save password</button></form></section>
+
+<section id="passkey" hidden><h2>Fingerprint setup (once per device)</h2>
+<form id="fPasskey">
+<input name="password" type="password" placeholder="Your password" required>
+<button>Set up passkey</button></form></section>
+
+<section id="staff" hidden><h2>Add staff</h2>
+<form id="fStaff">
+<input name="full_name" placeholder="Full name" required>
+<input name="phone" placeholder="Phone (07...)" required>
+<select name="role"><option value="teacher">Teacher</option><option value="bursar">Bursar</option></select>
+<input name="temporary_password" type="password" placeholder="Temporary password (10+)" minlength="10" required>
+<button>Add</button></form></section>
+
+<section id="student" hidden><h2>Add student</h2>
+<form id="fStudent">
+<input name="adm_no" placeholder="Admission number" required>
+<input name="full_name" placeholder="Full name" required>
+<input name="grade" type="number" min="7" max="12" placeholder="Grade (7 to 12)" required>
+<input name="stream" placeholder="Stream (optional)">
+<button>Add</button></form></section>
+
+<section id="parent" hidden><h2>Add parent / link child</h2>
+<form id="fParent">
+<input name="full_name" placeholder="Parent's full name" required>
+<input name="phone" placeholder="Phone (07...)" required>
+<input name="temporary_password" type="password" placeholder="Temporary password (10+)" minlength="10" required>
+<input name="adm_no" placeholder="Child's admission number" required>
+<label><input name="consent" type="checkbox" required> Parent has given consent</label>
+<label><input name="can_pick_up" type="checkbox"> May pick up the child</label>
+<button>Confirm and link</button></form></section>
+
+<section id="fees" hidden><h2>Record fees</h2>
+<form id="fFees">
+<select name="adm_no" id="feeStudents" required></select>
+<select name="kind"><option value="charge">Charge</option><option value="payment">Payment</option></select>
+<input name="amount" type="number" min="0.01" step="0.01" placeholder="Amount (KSh)" required>
+<input name="note" placeholder="Note (e.g. Term 1 tuition)" required>
+<button>Confirm and save</button></form></section>
+
+<section id="children" hidden><h2>My children</h2><div id="childList"></div></section>
+
+<section id="pickups" hidden><h2>Waiting for pick-up</h2><div id="pickupList"></div>
+<button id="refresh">Refresh</button></section>
+
+<section id="marks" hidden><h2>Enter marks</h2>
+<form id="fMarks">
+<select name="adm_no" id="students" required></select>
+<input name="subject" placeholder="Subject" required>
+<input name="year" type="number" placeholder="Year" required>
+<select name="term"><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option></select>
+<input name="assessment" placeholder="Assessment (e.g. End term)" required>
+<input name="score" type="number" min="0" max="100" step="0.01" placeholder="Score" required>
+<button>Confirm and save</button></form></section>
+
+<button class="link" id="logout" hidden>Log out</button>
+<div id="msg" role="status" hidden></div>
+</main>
+<script>
+let token, bio;
+const $ = id => document.getElementById(id);
+const say = m => { $('msg').textContent = m; $('msg').hidden = !m; };
+const show = (...ids) => document.querySelectorAll('section, #logout')
+  .forEach(e => e.hidden = !ids.includes(e.id));
+
+async function api(path, body) {
+  const headers = {'Content-Type': 'application/json'};
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (bio) headers['X-Biometric-Token'] = bio;
+  const r = await fetch(path, {method: body === undefined ? 'GET' : 'POST', headers,
+    body: body === undefined ? undefined : JSON.stringify(body)});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const d = data.detail;
+    const msg = Array.isArray(d) ? d.map(x => x.loc.at(-1) + ': ' + x.msg).join(', ')
+                                 : d || 'Something went wrong';
+    throw Object.assign(new Error(msg), {status: r.status});
+  }
+  return data;
+}
+
+async function confirmBiometric() {
+  const o = await api('/passkeys/verify/options', {});
+  const c = await navigator.credentials.get(
+    {publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(o)});
+  bio = (await api('/passkeys/verify/check', c.toJSON())).biometric_token;
+}
+
+function on(id, handler) {
+  $(id).onsubmit = async e => {
+    e.preventDefault();
+    const form = e.target, button = form.querySelector('button');
+    button.disabled = true; say('');
+    try { await handler(Object.fromEntries(new FormData(form)), form); }
+    catch (err) { say(err.message); }
+    finally { button.disabled = false; }
+  };
+}
+
+const el = (tag, text) => Object.assign(document.createElement(tag), {textContent: text});
+
+// a button that reports errors and cannot be double-clicked
+function action(text, work) {
+  const b = el('button', text);
+  b.onclick = async () => {
+    b.disabled = true; say('');
+    try { await work(); } catch (err) { say(err.message); }
+    finally { b.disabled = false; }
+  };
+  return b;
+}
+
+async function loadChildren() {
+  const kids = await api('/my/children');
+  $('childList').replaceChildren(...kids.map(k => {
+    const box = el('div', ''), out = el('p', '');
+    box.append(el('h3', `${k.full_name} (Grade ${k.grade})`), action('View fees', async () => {
+      await confirmBiometric();
+      const f = await api('/fees/' + encodeURIComponent(k.adm_no));
+      bio = undefined;
+      out.textContent = `Balance: KSh ${f.balance}\n` +
+        f.entries.map(e => `${e.date}  ${e.note}  ${e.amount}`).join('\n');
+      out.style.whiteSpace = 'pre-wrap';
+    }));
+    box.append(action('View report card', async () => {
+      await confirmBiometric();
+      const r = await api('/report/' + encodeURIComponent(k.adm_no));
+      bio = undefined;
+      out.style.whiteSpace = 'pre-wrap';
+      out.textContent = r.exams.map(x => `${x.title}\n` +
+        x.subjects.map(s => `  ${s.subject}: ${s.score}`).join('\n') +
+        `\n  Average: ${x.average}`).join('\n\n') || 'No marks yet';
+    }));
+    if (k.can_pick_up) box.append(action('Request pick-up', async () => {
+      await confirmBiometric();
+      await api('/pickups', {adm_no: k.adm_no});
+      bio = undefined;
+      say('Sent. Show the teacher your ID. Valid for 30 minutes.');
+    }));
+    box.append(out);
+    return box;
+  }));
+  if (!kids.length) $('childList').textContent = 'No children linked yet';
+}
+
+async function loadPickups() {
+  const list = await api('/pickups');
+  $('pickupList').replaceChildren(...list.map(p => {
+    const box = el('div', '');
+    box.append(el('p', `${p.learner} (${p.adm_no}), parent: ${p.parent}, ${p.parent_phone}`),
+      action('Confirm and release', async () => {
+        await confirmBiometric();
+        await api(`/pickups/${p.id}/release`, {});
+        bio = undefined;
+        await loadPickups(); say(p.learner + ' released');
+      }));
+    return box;
+  }));
+  if (!list.length) $('pickupList').textContent = 'Nobody waiting';
+}
+$('refresh').onclick = () => loadPickups().catch(err => say(err.message));
+
+async function loadStudents(id = 'students') {
+  const list = await api('/students');
+  $(id).replaceChildren(new Option(list.length ? 'Choose a student' : 'No students yet', ''),
+    ...list.map(s => new Option(`${s.adm_no} - ${s.full_name} (Grade ${s.grade})`, s.adm_no)));
+}
+
+on('fLogin', async (data, form) => {
+  token = bio = undefined;
+  const r = await api('/auth/login', data);
+  token = r.access_token; form.reset();
+  if (r.must_change_password) return show('change', 'logout');
+  const me = await api('/auth/me');
+  $('who').textContent = `${me.full_name} (${me.role})`;
+  if (me.role === 'admin') show('passkey', 'staff', 'student', 'parent', 'logout');
+  else if (me.role === 'teacher') {
+    await loadStudents();
+    $('fMarks').elements.year.value = new Date().getFullYear();
+    await loadPickups();
+    show('passkey', 'pickups', 'marks', 'logout');
+  } else if (me.role === 'bursar') {
+    await loadStudents('feeStudents');
+    show('passkey', 'fees', 'logout');
+  } else {
+    await loadChildren();
+    show('passkey', 'children', 'logout');
+  }
+});
+
+on('fRegister', async (data, form) => {
+  const r = await api('/schools/register', data);
+  form.reset(); show('login');
+  $('fLogin').elements.school_code.value = r.school_code;
+  say(`Registered. Your school code is ${r.school_code}. Log in once it is approved.`);
+});
+on('fChange', async (data, form) => {
+  await api('/auth/change-password', data);
+  token = undefined; form.reset(); show('login'); say('Password changed. Log in again.');
+});
+on('fPasskey', async (data, form) => {
+  const o = await api('/passkeys/register/options', data);
+  const c = await navigator.credentials.create(
+    {publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(o)});
+  await api('/passkeys/register/verify', c.toJSON());
+  form.reset(); say('Passkey saved on this device');
+});
+on('fStaff', async (data, form) => {
+  await api('/users', data); form.reset(); say(data.full_name + ' added');
+});
+on('fStudent', async (data, form) => {
+  data.grade = Number(data.grade); data.stream ||= null;
+  await api('/students', data); form.reset(); say(data.full_name + ' added');
+});
+on('fMarks', async data => {
+  data.year = Number(data.year); data.term = Number(data.term); data.score = Number(data.score);
+  await confirmBiometric();          // a fresh check for every save
+  const r = await api('/marks', data);
+  bio = undefined;
+  say(r.changed_existing ? 'Mark updated' : 'Mark saved');
+});
+
+on('fParent', async (data, form) => {
+  data.consent = !!data.consent; data.can_pick_up = !!data.can_pick_up;
+  await confirmBiometric();
+  const r = await api('/parents', data);
+  bio = undefined; form.reset();
+  say(r.existing_account ? 'Child linked to the existing parent account' : 'Parent added');
+});
+on('fFees', async (data, form) => {
+  await confirmBiometric();
+  await api('/fees', data);
+  bio = undefined; form.elements.amount.value = form.elements.note.value = '';
+  say('Fee entry saved');
+});
+
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { say(''); show(b.dataset.go); });
+$('logout').onclick = () => location.reload();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+</script>
+</body></html>

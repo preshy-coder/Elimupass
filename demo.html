@@ -1,0 +1,57 @@
+<!doctype html><meta charset="utf-8"><title>ElimuPass passkey test</title>
+<body style="font-family:sans-serif;max-width:420px;margin:2em auto">
+<h2>ElimuPass passkey test</h2>
+<p><input id="code" placeholder="School code (SCH-......)"></p>
+<p><input id="phone" placeholder="Phone"></p>
+<p><input id="password" type="password" placeholder="Password"></p>
+<button id="login">1. Log in</button>
+<button id="add">2. Set up passkey</button>
+<button id="check">3. Confirm it's me</button>
+<h3>Enter a mark (teachers)</h3>
+<p><input id="adm" placeholder="Admission number"></p>
+<p><input id="subject" placeholder="Subject"></p>
+<p><input id="score" type="number" min="0" max="100" placeholder="Score"></p>
+<button id="save">4. Save mark</button>
+<pre id="out" style="white-space:pre-wrap"></pre>
+<script>
+let token, bio;
+const $ = id => document.getElementById(id);
+const say = m => $('out').textContent = m;
+async function api(path, body, extra = {}) {
+  const r = await fetch(path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: {'Content-Type': 'application/json',
+              ...(token && {Authorization: 'Bearer ' + token}), ...extra},
+    body: body === undefined ? undefined : JSON.stringify(body)});
+  const data = await r.json();
+  if (!r.ok) throw new Error(r.status + ' ' + JSON.stringify(data.detail));
+  return data;
+}
+const run = fn => async () => { try { await fn() } catch (e) { say(e.message) } };
+$('login').onclick = run(async () => {
+  token = (await api('/auth/login', {school_code: $('code').value,
+           phone: $('phone').value, password: $('password').value})).access_token;
+  bio = undefined;
+  say('Logged in');
+});
+$('add').onclick = run(async () => {
+  const o = await api('/passkeys/register/options', {password: $('password').value});
+  const c = await navigator.credentials.create(
+    {publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(o)});
+  await api('/passkeys/register/verify', c.toJSON());
+  say('Passkey saved');
+});
+$('check').onclick = run(async () => {
+  const o = await api('/passkeys/verify/options', {});
+  const c = await navigator.credentials.get(
+    {publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(o)});
+  bio = (await api('/passkeys/verify/check', c.toJSON())).biometric_token;
+  say((await api('/secure/check', undefined, {'X-Biometric-Token': bio})).message);
+});
+$('save').onclick = run(async () => {
+  const r = await api('/marks', {adm_no: $('adm').value, subject: $('subject').value,
+    year: new Date().getFullYear(), term: 3, assessment: 'End term',
+    score: Number($('score').value)}, bio ? {'X-Biometric-Token': bio} : {});
+  say(r.changed_existing ? 'Mark updated' : 'Mark saved');
+});
+</script>
