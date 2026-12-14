@@ -179,3 +179,6 @@ from school import router as school_router
 app.include_router(school_router)
 from family import router as family_router
 app.include_router(family_router)
+
+from platform_admin import router as platform_router
+app.include_router(platform_router)

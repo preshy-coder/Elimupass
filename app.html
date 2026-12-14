@@ -1,192 +1,262 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ElimuPass</title>
 <link rel="manifest" href="/static/manifest.webmanifest">
-<meta name="theme-color" content="#0b6e4f">
+<meta name="theme-color" content="#0e3b2c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ElimuPass">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <style>
 :root{
-    --ink:#14213d;
-    --green:#0b6e4f;
-    --bg:#f3f5f4
+  --green-deep:#0e3b2c; --green:#1a6b4a; --green-hover:#145a3d;
+  --gold:#d6ab4b; --paper:#f6f2e8; --panel:#fffdf8; --ink:#1d2b24; --muted:#5d675f;
+  --line:#d9d2c0; --field:#bdb59f; --bad:#a32318;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --split:45.4545%;
 }
-*{
-    box-sizing:border-box
-}
-body{
-    margin:0;font-family:system-ui,
-    "Segoe UI",sans-serif;
-    background:var(--bg);
-    color:var(--ink)
-}
-header{
-    background:var(--green);
-    color:#fff;
-    padding:calc(20px + env(safe-area-inset-top)) 16px 20px;
-    text-align:center
-}
-header h1{
-    margin:0;
-    font-size:1.6rem
-}
-main{
-    max-width:440px;
-    margin:0 auto;
-    padding:16px
-}
-section{
-    background:#fff;
-    border-radius:12px;
-    padding:18px;
-    margin-bottom:14px;
-    box-shadow:0 1px 4px #0002
-}
-h2{
-    margin:0 0 12px;
-    font-size:1.1rem
-}
-input,select,button{
-    width:100%;
-    font:inherit;
-    padding:11px;
-    border-radius:8px;
-    margin-bottom:10px
-}
-input,select{
-    border:1px solid #c5ccd3;
-    background:#fff
-}
-label{
-    display:block;
-    margin-bottom:10px
-}
-input[type=checkbox]{
-    width:auto;
-    margin:0 6px 0 0
-}
-button{
-    border:0;
-    background:var(--green);
-    color:#fff;font-weight:600;
-    cursor:pointer
-}
-button.link{
-    background:none;
-    color:var(--green);
-    margin:0
-}
-#msg{
-    position:sticky;
-    bottom:12px;
-    padding:12px;
-    border-radius:8px;
-    background:var(--ink);
-    color:#fff;
-    text-align:center
-}
-[hidden]{
-    display:none!important
-    }
-</style>
-</head>
-<body>
-<header>
-    <h1>ElimuPass</h1><div id="who">Your pass into your school</div>
-</header>
-<main>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;color:var(--ink);background:var(--paper);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+body.auth{background:linear-gradient(to right,var(--green-deep) 0 var(--split),var(--paper) var(--split) 100%)}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
-<section id="login"><h2>Log in</h2>
+/* crest + wordmark */
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-weight:700;font-size:1.3rem}
+.logo{width:34px;height:34px;color:var(--gold);flex:none}
+
+/* top bar (signed-in screens) */
+.topbar{background:var(--green-deep);color:#f3ecd9;border-bottom:3px solid var(--gold);
+  padding:calc(12px + env(safe-area-inset-top)) 24px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+body.auth .topbar{display:none}
+.who-wrap{display:flex;align-items:center;gap:14px;min-width:0}
+#who{font-size:.9rem;color:#d9d2bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+#who:empty{display:none}
+#logout{width:auto;flex:none;white-space:nowrap;margin:0;padding:6px 12px;border:1px solid rgba(243,236,217,.45);
+  border-radius:6px;background:transparent;color:#f3ecd9;font-size:.9rem;font-weight:600;text-decoration:none}
+#logout:hover{background:rgba(255,255,255,.1)}
+
+/* layout */
+.shell{flex:1;width:100%;max-width:1080px;margin:0 auto;padding:24px 20px}
+body.app .shell{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),460px));
+  justify-content:center;gap:20px;align-content:start}
+body.app .hero{display:none}
+body.wide .shell{grid-template-columns:minmax(0,720px)}
+
+/* start page: green panel on the left, plain form on the right */
+body.auth .shell{max-width:none;padding:0;display:grid;grid-template-columns:5fr 6fr;align-items:stretch}
+body.auth .hero{grid-column:1;grid-row:1;color:#f3ecd9;display:flex;flex-direction:column;
+  padding:calc(44px + env(safe-area-inset-top)) 56px 44px}
+body.auth .hero .brand{font-size:1.5rem}
+body.auth .hero .logo{width:40px;height:40px}
+.hero-body{margin:auto 0;padding:48px 0}
+.lede{margin:0;font-family:var(--serif);font-weight:700;font-size:clamp(1.8rem,3vw,2.5rem);line-height:1.2;max-width:15em}
+.hero-list{list-style:none;margin:30px 0 0;padding:0;max-width:24em;border-top:1px solid rgba(214,171,75,.5)}
+.hero-list li{padding:12px 0;border-bottom:1px solid rgba(214,171,75,.5);color:#e8e1cc}
+.hero-note{margin:0;font-size:.88rem;color:#b9c4bb;max-width:30em}
+body.auth section{grid-column:2;grid-row:1;align-self:center;justify-self:center;width:100%;max-width:460px;
+  background:none;border:0;border-radius:0;padding:48px 24px}
+body.auth h2{font-size:2rem}
+
+/* panels, headings, forms */
+section{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:24px;align-self:start}
+h2{margin:0 0 6px;font-family:var(--serif);font-size:1.3rem;line-height:1.25}
+h2::after{content:"";display:block;width:36px;height:2px;background:var(--gold);margin-top:9px}
+.sub{margin:12px 0 20px;color:var(--muted);font-size:.95rem}
+.field{display:block;margin-bottom:14px}
+.field span{display:block;font-size:.82rem;font-weight:600;letter-spacing:.02em;margin-bottom:5px}
+input,select{width:100%;font:inherit;color:var(--ink);padding:11px 12px;border:1px solid var(--field);
+  border-radius:6px;background:#fff}
+input:focus,select:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(26,107,79,.18)}
+.check{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:.95rem}
+.check input{width:20px;height:20px;margin:0;accent-color:var(--green)}
+button{width:100%;font:inherit;font-weight:600;letter-spacing:.01em;padding:12px;border:1px solid var(--green);
+  border-radius:6px;background:var(--green);color:#fff;cursor:pointer;transition:background .15s}
+button:hover{background:var(--green-hover)}
+button:disabled{opacity:.6;cursor:wait}
+button.ghost{background:transparent;color:var(--green-deep);margin-top:8px}
+button.ghost:hover{background:rgba(26,107,79,.08)}
+button.link{background:none;border:0;color:var(--green);width:auto;padding:0 2px;text-decoration:underline}
+button.link:hover{background:none}
+.switch{margin:18px 0 0;color:var(--muted);font-size:.95rem}
+form button:not(.link){margin-top:6px}
+
+/* lists inside panels */
+#childList>div,#pickupList>div,#schoolList>div{border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:12px;background:#fff}
+#childList h3{margin:0 0 6px;font-family:var(--serif);font-size:1.1rem}
+#childList p,#pickupList p,#schoolList p{margin:8px 0 0;font-size:.95rem}
+#refresh,#prefresh{margin-top:4px}
+.school-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.school-head h3{margin:0;font-family:var(--serif);font-size:1.1rem}
+.chip{font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:3px;text-transform:uppercase;letter-spacing:.06em}
+.chip.active{background:#dcebe2;color:#14573b}
+.chip.pending{background:#f3e6c4;color:#7a5600}
+.chip.suspended{background:#f3d9d6;color:var(--bad)}
+
+/* message toast */
+#msg{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  max-width:min(92vw,460px);padding:12px 18px;border-radius:6px;background:var(--green-deep);color:#fff;
+  border-left:4px solid var(--gold);box-shadow:0 6px 20px rgba(0,0,0,.25);font-weight:600;z-index:10}
+#msg.bad{background:var(--bad);border-left-color:#f0b4ac}
+
+footer{padding:18px 24px calc(18px + env(safe-area-inset-bottom));font-size:.85rem;color:var(--muted);text-align:center}
+body.auth footer{margin-left:var(--split);text-align:left;padding-left:calc(50% - 215px + 12px)}
+footer .link{font-size:.85rem;color:inherit}
+body.app footer .link{display:none}
+
+@media (max-width:860px){
+  body.auth{background:var(--paper)}
+  body.auth .shell{grid-template-columns:1fr}
+  body.auth .hero{grid-column:1;grid-row:1;background:var(--green-deep);padding:calc(26px + env(safe-area-inset-top)) 24px 28px}
+  .hero-body{padding:22px 0 0;margin:0}
+  .hero-list,.hero-note{display:none}
+  .lede{font-size:1.45rem}
+  body.auth section{grid-column:1;grid-row:2;justify-self:stretch;max-width:none;padding:28px 24px 12px}
+  body.auth h2{font-size:1.6rem}
+  body.auth footer{margin-left:0;text-align:center;padding-left:24px}
+  .topbar{padding-left:16px;padding-right:16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body class="auth">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="crest" viewBox="0 0 32 32">
+  <path d="M16 3l10 3.5v7.8c0 6.2-4.2 10.6-10 12.7C10.2 24.9 6 20.5 6 14.3V6.5L16 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M10.5 12.6c2.2-.9 4.1-.7 5.5.6 1.4-1.3 3.3-1.5 5.5-.6v7.2c-2.2-.9-4.1-.7-5.5.6-1.4-1.3-3.3-1.5-5.5-.6z M16 13.2v7.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+</symbol></svg>
+
+<div class="topbar">
+  <div class="brand"><svg class="logo" aria-hidden="true"><use href="#crest"/></svg><span>ElimuPass</span></div>
+  <div class="who-wrap"><span id="who"></span><button class="link" id="logout" hidden>Log out</button></div>
+</div>
+
+<main class="shell">
+
+<div class="hero">
+  <div class="brand"><svg class="logo" aria-hidden="true"><use href="#crest"/></svg><span>ElimuPass</span></div>
+  <div class="hero-body">
+    <h1 class="lede">School records, fees and gate pick-up, kept in one place.</h1>
+    <ul class="hero-list">
+      <li>Marks and report cards</li>
+      <li>Fee statements</li>
+      <li>Pick-up at the gate</li>
+      <li>Fingerprint or face sign-in</li>
+    </ul>
+  </div>
+  <p class="hero-note">Each school's records are kept separate from every other school's.</p>
+</div>
+
+<section id="login"><h2>Log in</h2><p class="sub">Enter the school code your administrator gave you.</p>
 <form id="fLogin">
-<input name="school_code" placeholder="School code (SCH-......)" required>
-<input name="phone" placeholder="Phone (07...)" required>
-<input name="password" type="password" placeholder="Password" required>
+<label class="field"><span>School code</span><input name="school_code" placeholder="SCH-123456" autocomplete="off" autocapitalize="characters" required></label>
+<label class="field"><span>Phone number</span><input name="phone" type="tel" inputmode="tel" placeholder="0712345678" autocomplete="username" required></label>
+<label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
 <button>Log in</button></form>
-<button class="link" data-go="register">Register a new school</button></section>
+<p class="switch">Is your school new here? <button class="link" type="button" data-go="register">Register it</button></p></section>
 
-<section id="register" hidden><h2>Register your school</h2>
+<section id="register" hidden><h2>Register a school</h2><p class="sub">We check every new school before it can be used.</p>
 <form id="fRegister">
-<input name="school_name" placeholder="School name" required>
-<select name="level"><option value="junior">Junior secondary</option><option value="senior">Senior secondary</option><option value="both">Both</option></select>
-<input name="county" placeholder="County" required>
-<input name="admin_name" placeholder="Your full name" required>
-<input name="phone" placeholder="Phone (07...)" required>
-<input name="password" type="password" placeholder="Password (10+ characters)" minlength="10" required>
-<button>Register</button></form>
-<button class="link" data-go="login">Back to log in</button></section>
+<label class="field"><span>School name</span><input name="school_name" required></label>
+<label class="field"><span>School level</span><select name="level"><option value="junior">Junior secondary</option><option value="senior">Senior secondary</option><option value="both">Both</option></select></label>
+<label class="field"><span>County</span><input name="county" required></label>
+<label class="field"><span>Your full name</span><input name="admin_name" autocomplete="name" required></label>
+<label class="field"><span>Phone number</span><input name="phone" type="tel" inputmode="tel" placeholder="0712345678" autocomplete="username" required></label>
+<label class="field"><span>Password (10 or more characters)</span><input name="password" type="password" minlength="10" autocomplete="new-password" required></label>
+<button>Register school</button></form>
+<p class="switch"><button class="link" type="button" data-go="login">Back to log in</button></p></section>
 
-<section id="change" hidden><h2>Choose your own password</h2>
+<section id="plogin" hidden><h2>Platform administration</h2><p class="sub">For ElimuPass staff only.</p>
+<form id="fPlogin">
+<label class="field"><span>Phone number</span><input name="phone" type="tel" inputmode="tel" placeholder="0712345678" autocomplete="username" required></label>
+<label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+<button>Log in</button></form>
+<p class="switch"><button class="link" type="button" data-go="login">Back to school log in</button></p></section>
+
+<section id="platform" hidden><h2>Schools</h2><p class="sub">Check a school's details, for example by phoning its administrator, before you approve it.</p>
+<div id="schoolList"></div><button id="prefresh" class="ghost">Refresh</button></section>
+
+<section id="change" hidden><h2>Set your own password</h2><p class="sub">You signed in with a temporary password. Choose one that only you know.</p>
 <form id="fChange">
-<input name="current_password" type="password" placeholder="Temporary password" required>
-<input name="new_password" type="password" placeholder="New password (10+ characters)" minlength="10" required>
+<label class="field"><span>Temporary password</span><input name="current_password" type="password" autocomplete="current-password" required></label>
+<label class="field"><span>New password (10 or more characters)</span><input name="new_password" type="password" minlength="10" autocomplete="new-password" required></label>
 <button>Save password</button></form></section>
 
-<section id="passkey" hidden><h2>Fingerprint setup (once per device)</h2>
+<section id="passkey" hidden><h2>Fingerprint or face sign-in</h2><p class="sub">Set this up once on each device. Your phone checks your fingerprint or face. ElimuPass never receives it.</p>
 <form id="fPasskey">
-<input name="password" type="password" placeholder="Your password" required>
-<button>Set up passkey</button></form></section>
+<label class="field"><span>Your password</span><input name="password" type="password" autocomplete="current-password" required></label>
+<button>Set up on this device</button></form></section>
 
-<section id="staff" hidden><h2>Add staff</h2>
+<section id="staff" hidden><h2>Add a staff member</h2><p class="sub">Teachers and bursars.</p>
 <form id="fStaff">
-<input name="full_name" placeholder="Full name" required>
-<input name="phone" placeholder="Phone (07...)" required>
-<select name="role"><option value="teacher">Teacher</option><option value="bursar">Bursar</option></select>
-<input name="temporary_password" type="password" placeholder="Temporary password (10+)" minlength="10" required>
-<button>Add</button></form></section>
+<label class="field"><span>Full name</span><input name="full_name" required></label>
+<label class="field"><span>Phone number</span><input name="phone" type="tel" inputmode="tel" placeholder="0712345678" required></label>
+<label class="field"><span>Role</span><select name="role"><option value="teacher">Teacher</option><option value="bursar">Bursar</option></select></label>
+<label class="field"><span>Temporary password (10 or more)</span><input name="temporary_password" type="password" minlength="10" autocomplete="new-password" required></label>
+<button>Add staff member</button></form></section>
 
-<section id="student" hidden><h2>Add student</h2>
+<section id="student" hidden><h2>Add a student</h2><p class="sub">Admission numbers are unique within your school.</p>
 <form id="fStudent">
-<input name="adm_no" placeholder="Admission number" required>
-<input name="full_name" placeholder="Full name" required>
-<input name="grade" type="number" min="7" max="12" placeholder="Grade (7 to 12)" required>
-<input name="stream" placeholder="Stream (optional)">
-<button>Add</button></form></section>
+<label class="field"><span>Admission number</span><input name="adm_no" required></label>
+<label class="field"><span>Full name</span><input name="full_name" required></label>
+<label class="field"><span>Grade (7 to 12)</span><input name="grade" type="number" min="7" max="12" required></label>
+<label class="field"><span>Stream (optional)</span><input name="stream"></label>
+<button>Add student</button></form></section>
 
-<section id="parent" hidden><h2>Add parent / link child</h2>
+<section id="parent" hidden><h2>Add a parent or guardian</h2><p class="sub">Record the guardian's consent before linking a child.</p>
 <form id="fParent">
-<input name="full_name" placeholder="Parent's full name" required>
-<input name="phone" placeholder="Phone (07...)" required>
-<input name="temporary_password" type="password" placeholder="Temporary password (10+)" minlength="10" required>
-<input name="adm_no" placeholder="Child's admission number" required>
-<label><input name="consent" type="checkbox" required> Parent has given consent</label>
-<label><input name="can_pick_up" type="checkbox"> May pick up the child</label>
+<label class="field"><span>Full name</span><input name="full_name" required></label>
+<label class="field"><span>Phone number</span><input name="phone" type="tel" inputmode="tel" placeholder="0712345678" required></label>
+<label class="field"><span>Temporary password (10 or more)</span><input name="temporary_password" type="password" minlength="10" autocomplete="new-password" required></label>
+<label class="field"><span>Child's admission number</span><input name="adm_no" required></label>
+<label class="check"><input name="consent" type="checkbox" required><span>The guardian has given consent</span></label>
+<label class="check"><input name="can_pick_up" type="checkbox"><span>May collect the child from school</span></label>
 <button>Confirm and link</button></form></section>
 
-<section id="fees" hidden><h2>Record fees</h2>
+<section id="fees" hidden><h2>Fee entry</h2><p class="sub">Record a charge or a payment for a learner.</p>
 <form id="fFees">
-<select name="adm_no" id="feeStudents" required></select>
-<select name="kind"><option value="charge">Charge</option><option value="payment">Payment</option></select>
-<input name="amount" type="number" min="0.01" step="0.01" placeholder="Amount (KSh)" required>
-<input name="note" placeholder="Note (e.g. Term 1 tuition)" required>
+<label class="field"><span>Student</span><select name="adm_no" id="feeStudents" required></select></label>
+<label class="field"><span>Type</span><select name="kind"><option value="charge">Charge</option><option value="payment">Payment</option></select></label>
+<label class="field"><span>Amount (KSh)</span><input name="amount" type="number" min="0.01" step="0.01" required></label>
+<label class="field"><span>Note</span><input name="note" placeholder="e.g. Term 1 tuition" required></label>
 <button>Confirm and save</button></form></section>
 
-<section id="children" hidden><h2>My children</h2><div id="childList"></div></section>
+<section id="children" hidden><h2>Your children</h2><p class="sub">Your fingerprint or face is checked before fees or reports open.</p><div id="childList"></div></section>
 
-<section id="pickups" hidden><h2>Waiting for pick-up</h2><div id="pickupList"></div>
-<button id="refresh">Refresh</button></section>
+<section id="pickups" hidden><h2>Waiting at the gate</h2><p class="sub">Check who is at the gate before you release a learner.</p><div id="pickupList"></div>
+<button id="refresh" class="ghost">Refresh</button></section>
 
-<section id="marks" hidden><h2>Enter marks</h2>
+<section id="marks" hidden><h2>Enter marks</h2><p class="sub">Every change is recorded with your name.</p>
 <form id="fMarks">
-<select name="adm_no" id="students" required></select>
-<input name="subject" placeholder="Subject" required>
-<input name="year" type="number" placeholder="Year" required>
-<select name="term"><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option></select>
-<input name="assessment" placeholder="Assessment (e.g. End term)" required>
-<input name="score" type="number" min="0" max="100" step="0.01" placeholder="Score" required>
+<label class="field"><span>Student</span><select name="adm_no" id="students" required></select></label>
+<label class="field"><span>Subject</span><input name="subject" required></label>
+<label class="field"><span>Year</span><input name="year" type="number" required></label>
+<label class="field"><span>Term</span><select name="term"><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option></select></label>
+<label class="field"><span>Assessment</span><input name="assessment" placeholder="e.g. End term" required></label>
+<label class="field"><span>Score (0 to 100)</span><input name="score" type="number" min="0" max="100" step="0.01" required></label>
 <button>Confirm and save</button></form></section>
 
-<button class="link" id="logout" hidden>Log out</button>
-<div id="msg" role="status" hidden></div>
 </main>
+<footer>&copy; ElimuPass &nbsp;<button class="link" type="button" data-go="plogin">Platform admin</button></footer>
+<div id="msg" role="status" aria-live="polite" hidden></div>
+
 <script>
 let token, bio;
 const $ = id => document.getElementById(id);
-const say = m => { $('msg').textContent = m; $('msg').hidden = !m; };
-const show = (...ids) => document.querySelectorAll('section, #logout')
-  .forEach(e => e.hidden = !ids.includes(e.id));
+function say(m, bad) {
+  const box = $('msg');
+  box.textContent = m; box.hidden = !m; box.classList.toggle('bad', !!bad);
+}
+function show(...ids) {
+  document.querySelectorAll('section, #logout').forEach(e => e.hidden = !ids.includes(e.id));
+  const auth = ['login', 'register', 'plogin'].some(i => ids.includes(i));
+  document.body.classList.toggle('auth', auth);
+  document.body.classList.toggle('app', !auth);
+  document.body.classList.toggle('wide', ids.includes('platform'));
+  window.scrollTo(0, 0);
+}
 
 async function api(path, body) {
   const headers = {'Content-Type': 'application/json'};
@@ -216,8 +286,11 @@ function on(id, handler) {
     e.preventDefault();
     const form = e.target, button = form.querySelector('button');
     button.disabled = true; say('');
-    try { await handler(Object.fromEntries(new FormData(form)), form); }
-    catch (err) { say(err.message); }
+    try {
+      const data = Object.fromEntries(new FormData(form));
+      if (data.phone) data.phone = data.phone.replace(/[\s-]/g, '');
+      await handler(data, form);
+    } catch (err) { say(err.message, true); }
     finally { button.disabled = false; }
   };
 }
@@ -225,11 +298,12 @@ function on(id, handler) {
 const el = (tag, text) => Object.assign(document.createElement(tag), {textContent: text});
 
 // a button that reports errors and cannot be double-clicked
-function action(text, work) {
+function action(text, work, primary = false) {
   const b = el('button', text);
+  if (!primary) b.className = 'ghost';
   b.onclick = async () => {
     b.disabled = true; say('');
-    try { await work(); } catch (err) { say(err.message); }
+    try { await work(); } catch (err) { say(err.message, true); }
     finally { b.disabled = false; }
   };
   return b;
@@ -261,7 +335,7 @@ async function loadChildren() {
       await api('/pickups', {adm_no: k.adm_no});
       bio = undefined;
       say('Sent. Show the teacher your ID. Valid for 30 minutes.');
-    }));
+    }, true));
     box.append(out);
     return box;
   }));
@@ -278,12 +352,12 @@ async function loadPickups() {
         await api(`/pickups/${p.id}/release`, {});
         bio = undefined;
         await loadPickups(); say(p.learner + ' released');
-      }));
+      }, true));
     return box;
   }));
   if (!list.length) $('pickupList').textContent = 'Nobody waiting';
 }
-$('refresh').onclick = () => loadPickups().catch(err => say(err.message));
+$('refresh').onclick = () => loadPickups().catch(err => say(err.message, true));
 
 async function loadStudents(id = 'students') {
   const list = await api('/students');
@@ -311,6 +385,40 @@ on('fLogin', async (data, form) => {
     await loadChildren();
     show('passkey', 'children', 'logout');
   }
+});
+
+const LEVELS = {junior: 'Junior secondary', senior: 'Senior secondary', both: 'Junior and senior'};
+async function loadSchools() {
+  const list = await api('/platform/schools');
+  $('schoolList').replaceChildren(...list.map(s => {
+    const box = el('div', ''), head = el('div', ''), chip = el('span', s.status);
+    head.className = 'school-head'; chip.className = 'chip ' + s.status;
+    head.append(el('h3', s.name), chip);
+    const info = el('p', `${s.code} | ${LEVELS[s.level]} | ${s.county}\n` +
+      `Registered ${s.created_at.slice(0, 10)}\n` +
+      `Admin: ${s.admin ? s.admin.name + ', ' + s.admin.phone : 'none'}`);
+    info.style.whiteSpace = 'pre-wrap';
+    const change = (status, label, primary) => action(label, async () => {
+      if (status === 'suspended' && !confirm(`Suspend ${s.name}? Nobody there will be able to log in.`)) return;
+      await api(`/platform/schools/${s.id}/status`, {status});
+      await loadSchools(); say(`${s.name} is now ${status}`);
+    }, primary);
+    box.append(head, info);
+    if (s.status === 'pending') box.append(change('active', 'Approve', true));
+    if (s.status === 'active') box.append(change('suspended', 'Suspend', false));
+    if (s.status === 'suspended') box.append(change('active', 'Reactivate', true));
+    return box;
+  }));
+  if (!list.length) $('schoolList').textContent = 'No schools yet';
+}
+$('prefresh').onclick = () => loadSchools().catch(err => say(err.message, true));
+on('fPlogin', async (data, form) => {
+  token = bio = undefined;
+  const r = await api('/platform/login', data);
+  token = r.access_token; form.reset();
+  $('who').textContent = `${r.name} (platform admin)`;
+  await loadSchools();
+  show('platform', 'logout');
 });
 
 on('fRegister', async (data, form) => {
