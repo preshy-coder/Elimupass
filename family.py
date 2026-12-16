@@ -12,7 +12,7 @@ from passkeys import require_biometric
 from school import only
 
 router = APIRouter()
-VALID = "interval '30 minutes'"      # how long a pick-up request stays open
+VALID = "interval '30 minutes'"     
 
 
 class ParentIn(BaseModel):
@@ -68,7 +68,7 @@ def add_parent(data: ParentIn, user=Depends(require_biometric)):
                               (data.phone,)).fetchone()
         if parent and parent["role"] != "parent":
             raise HTTPException(409, "That phone number belongs to a staff account")
-        existed = bool(parent)       # existing parent: just link another child
+        existed = bool(parent)       
         if not parent:
             parent = conn.execute(
                 "insert into users (school_id, role, full_name, phone, password_hash, "
@@ -179,7 +179,7 @@ def report_card(adm_no: str, user=Depends(require_biometric)):
     only(user, "parent")
     with connect() as conn:
         use_school(conn, user["school_id"])
-        student = find_student(conn, user, adm_no)     # only their own child
+        student = find_student(conn, user, adm_no)    
         rows = conn.execute(
             "select year, term, assessment, subject, score from marks "
             "where student_id = %s order by year desc, term desc, assessment, subject",
