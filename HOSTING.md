@@ -17,7 +17,7 @@ On this new, empty database, run these files in order:
 5. `platform.sql`
 6. `platform_passkeys.sql`
 
-`roles.sql` intentionally contains the placeholder password `change-me`. Immediately set a unique password for `app_user` in DBeaver; do not use the placeholder for the hosted app. Generate a URL-safe password locally with `.\venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"` and run `ALTER ROLE app_user WITH PASSWORD 'paste-generated-password-here';` in DBeaver without saving that query.
+`roles.sql` intentionally contains the placeholder password `change-me`; Neon rejects it as too weak, so do not run that file unchanged. Generate a unique password locally with `.\venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"`. In DBeaver, replace `change-me` in the first statement with the generated password, then execute all statements in `roles.sql`. Do not save the edited script or commit the password.
 
 Create `app_user` with `roles.sql`, not Neon Console's **Add role** button: Neon-created console roles inherit administrator privileges that include `BYPASSRLS`. The SQL-created role receives only the grants in the project scripts. See [Neon's role documentation](https://neon.com/docs/manage/roles). Keep the owner connection separate. The Render `DATABASE_URL` must use `app_user`, not the database owner.
 
