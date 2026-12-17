@@ -18,7 +18,7 @@ VALID = "interval '30 minutes'"
 class ParentIn(BaseModel):
     full_name: str = Field(min_length=3, max_length=100)
     phone: str = Field(pattern=r"^(\+254|0)[17]\d{8}$")
-    temporary_password: str = Field(min_length=10, max_length=128)
+    temporary_password: str = Field(min_length=8, max_length=128)
     adm_no: str
     consent: bool
     can_pick_up: bool = False

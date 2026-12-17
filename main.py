@@ -1,26 +1,129 @@
-import os, secrets
+import base64, hashlib, os, re, secrets, threading, time
+from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
 import jwt
 import psycopg
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from fastapi import Depends, FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
+JWT_SECRET = os.getenv("JWT_SECRET", "")
+if (len(JWT_SECRET) < 32 or len(set(JWT_SECRET)) < 16
+        or any(character.isspace() for character in JWT_SECRET)):
+    raise RuntimeError("JWT_SECRET must be a random, non-whitespace value of at least 32 characters.")
 DATABASE_URL = os.environ["DATABASE_URL"]
-JWT_SECRET = os.environ["JWT_SECRET"]
 
-app = FastAPI(title="ElimuPass")
+
+_docs = os.getenv("ENABLE_DOCS") == "1"
+PLATFORM_PATH = os.getenv("PLATFORM_PATH", "/platform-console")   
+app = FastAPI(title="ElimuPass", docs_url="/docs" if _docs else None, redoc_url=None,
+              openapi_url="/openapi.json" if _docs else None)
+cors_origins = [origin.strip().rstrip("/")
+                for origin in os.getenv("CORS_ORIGINS", "").split(",") if origin.strip()]
+for origin in cors_origins:
+    parsed_origin = urlsplit(origin)
+    if ("*" in origin or parsed_origin.scheme not in ("http", "https")
+            or not parsed_origin.netloc or parsed_origin.path or parsed_origin.query
+            or parsed_origin.fragment or parsed_origin.username or parsed_origin.password
+            or (parsed_origin.scheme != "https"
+                and parsed_origin.hostname not in ("localhost", "127.0.0.1", "::1"))):
+        raise RuntimeError("CORS_ORIGINS must contain exact HTTPS origins (HTTP is allowed only for localhost).")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "X-Biometric-Token"],
+    max_age=600,
+)
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static")), name="static")
 ph = PasswordHasher()
-DUMMY_HASH = ph.hash("not-a-real-password")   # keeps login timing similar
+DUMMY_HASH = ph.hash("not-a-real-password")   
 bearer = HTTPBearer()
+APP_HTML_PATH = os.path.join(os.path.dirname(__file__), "app.html")
+
+
+def inline_csp_hashes(tag, page):
+    blocks = re.findall(rb"<" + tag.encode() + rb"[^>]*>(.*?)</" + tag.encode() + rb">",
+                        page, re.DOTALL | re.IGNORECASE)
+    if not blocks:
+        raise RuntimeError(f"app.html must contain an inline {tag} block for the CSP.")
+    return " ".join(
+        "'sha256-" + base64.b64encode(hashlib.sha256(block).digest()).decode("ascii") + "'"
+        for block in blocks)
+
+
+@lru_cache(maxsize=1)
+def content_security_policy(_app_mtime_ns, _app_size):
+    with open(APP_HTML_PATH, "rb") as html_file:
+        page = html_file.read()
+    return (
+        "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
+        "form-action 'self'; "
+        f"script-src 'self' {inline_csp_hashes('script', page)}; "
+        f"style-src 'self' {inline_csp_hashes('style', page)}; "
+        "img-src 'self' data:; connect-src 'self'; font-src 'self' data:; "
+        "manifest-src 'self'; worker-src 'self'"
+    )
+RATE_LIMITS = {
+    "/auth/login": (30, 15 * 60),
+    "/platform/login": (15, 15 * 60),
+    "/schools/register": (5, 60 * 60),
+}
+_rate_limit_buckets = OrderedDict()
+_rate_limit_lock = threading.Lock()
+
+
+def rate_limit_retry_after(path, client_ip):
+    limit, window_seconds = RATE_LIMITS[path]
+    key = (path, client_ip)
+    now = time.monotonic()
+    with _rate_limit_lock:
+        started, count = _rate_limit_buckets.get(key, (now, 0))
+        if now - started >= window_seconds:
+            started, count = now, 0
+        if count >= limit:
+            _rate_limit_buckets.move_to_end(key)
+            return max(1, int(started + window_seconds - now + 0.999))
+        _rate_limit_buckets[key] = (started, count + 1)
+        _rate_limit_buckets.move_to_end(key)
+        while len(_rate_limit_buckets) > 10000:
+            _rate_limit_buckets.popitem(last=False)
+    return None
+
+
+@app.middleware("http")
+async def security_and_rate_limit(request: Request, call_next):
+    rule = RATE_LIMITS.get(request.url.path) if request.method == "POST" else None
+    retry_after = None
+    if rule:
+        client_ip = request.client.host if request.client else "unknown"
+        retry_after = rate_limit_retry_after(request.url.path, client_ip)
+    if retry_after is not None:
+        response = JSONResponse(
+            {"detail": "Too many requests. Try again later."},
+            status_code=429, headers={"Retry-After": str(retry_after)})
+    else:
+        response = await call_next(request)
+    app_stat = os.stat(APP_HTML_PATH)
+    response.headers["Content-Security-Policy"] = content_security_policy(
+        app_stat.st_mtime_ns, app_stat.st_size)
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if request.url.scheme == "https":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    return response
 
 
 def connect():
@@ -39,7 +142,7 @@ class SchoolIn(BaseModel):
     county: str = Field(min_length=2, max_length=50)
     admin_name: str = Field(min_length=3, max_length=100)
     phone: str = Field(pattern=r"^(\+254|0)[17]\d{8}$")
-    password: str = Field(min_length=10, max_length=128)
+    password: str = Field(min_length=8, max_length=128)
 
 
 class LoginIn(BaseModel):
@@ -74,8 +177,7 @@ def login(data: LoginIn):
         user = None
         if school:
             use_school(conn, school["id"])
-            # count the attempt BEFORE checking it, so parallel guesses cannot slip past.
-            # The 5th try locks the account for 15 minutes (a correct password unlocks it).
+           
             user = conn.execute(
                 "update users set "
                 "failed_logins = case when locked_until is null then failed_logins + 1 else 1 end, "
@@ -130,7 +232,7 @@ def current_user(cred: HTTPAuthorizationCredentials = Depends(bearer)):
 
 class PasswordChange(BaseModel):
     current_password: str = Field(max_length=128)
-    new_password: str = Field(min_length=10, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 @app.post("/auth/change-password")
@@ -159,7 +261,12 @@ def me(user=Depends(current_user)):
 
 @app.get("/", include_in_schema=False)
 def home():
-    return FileResponse(os.path.join(os.path.dirname(__file__), "app.html"))
+    return FileResponse(APP_HTML_PATH)
+
+
+@app.get(PLATFORM_PATH, include_in_schema=False)
+def platform_console():
+    return FileResponse(APP_HTML_PATH)
 
 
 @app.get("/sw.js", include_in_schema=False)

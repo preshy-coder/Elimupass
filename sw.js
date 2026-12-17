@@ -1,5 +1,5 @@
-// Caches only the app shell so it opens fast. Never touches API calls or personal data.
-const CACHE = 'elimupass-shell-v1';
+
+const CACHE = 'elimupass-shell-v2';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/'])));
   self.skipWaiting();
