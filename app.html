@@ -87,6 +87,12 @@ button.link:hover{background:none}
 form button:not(.link){margin-top:6px}
 
 /* lists inside panels */
+#adminParentRequests>div{border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:6px;padding:14px;margin-bottom:12px;background:#fff}
+#adminParentRequests p{margin:6px 0 10px;font-size:.95rem}
+#adminParentRequests .acts{display:flex;gap:8px;flex-wrap:wrap}
+#adminParentRequests .acts button{width:auto;padding:8px 14px;margin:0}
+#requestNotice>div{border:1px solid var(--line);border-left:4px solid var(--gold);background:#fff;border-radius:6px;padding:12px 14px;margin-bottom:14px}
+#requestNotice p{margin:0 0 8px}
 #childList>div,#pickupList>div,#schoolList>div{border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:12px;background:#fff}
 #adminStudentList>div,#adminStaffList>div,#adminParentList>div,#adminSecurityList>div,#adminActivityList>div,
 #overviewActivity>div{border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:12px;background:#fff}
@@ -386,7 +392,8 @@ body.app footer .link{display:none}
 <label class="field"><span>Phone number</span><input name="phone" type="tel" inputmode="tel" placeholder="0712345678" autocomplete="username" required></label>
 <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
 <button>Log in</button></form>
-<p class="switch">Is your school new here? <button class="link" type="button" data-go="register">Register it</button></p></section>
+<p class="switch">Is your school new here? <button class="link" type="button" data-go="register">Register it</button></p>
+<p class="switch">Are you a parent? <button class="link" type="button" data-go="parentreq">Ask the school to link your child</button></p></section>
 
 <section id="register" hidden><h2>Register a school</h2><p class="sub">We check every new school before it can be used.</p>
 <form id="fRegister">
@@ -397,6 +404,18 @@ body.app footer .link{display:none}
 <label class="field"><span>Phone number</span><input name="phone" type="tel" inputmode="tel" placeholder="0712345678" autocomplete="username" required></label>
 <label class="field"><span>Password (8 or more characters)</span><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
 <button>Register school</button></form>
+<p class="switch"><button class="link" type="button" data-go="login">Back to log in</button></p></section>
+
+<section id="parentreq" hidden><h2>Parent access</h2><p class="sub">Ask your child's school to link you to your child. You can log in once the school approves.</p>
+<form id="fParentReq">
+<label class="field"><span>School code</span><input name="school_code" placeholder="SCH-123456" autocomplete="off" autocapitalize="characters" required></label>
+<label class="field"><span>Your full name</span><input name="full_name" autocomplete="name" required></label>
+<label class="field"><span>Your phone number</span><input name="phone" type="tel" inputmode="tel" placeholder="0712345678" autocomplete="username" required></label>
+<label class="field"><span>Choose a password (8 or more characters)</span><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+<label class="field"><span>Your child's admission number</span><input name="adm_no" required></label>
+<label class="field"><span>Your child's full name</span><input name="child_name" required></label>
+<label class="check"><input name="consent" type="checkbox" required><span>I am this child's parent or guardian. I agree that the school keeps my child's records here, and that I may see my child's fees and reports.</span></label>
+<button>Send request</button></form>
 <p class="switch"><button class="link" type="button" data-go="login">Back to log in</button></p></section>
 
 <section id="plogin" hidden><h2>Platform administration</h2><p class="sub">For ElimuPass staff only. Enter your password, then confirm with your device passkey. First sign-in sets up the passkey.</p>
@@ -508,7 +527,7 @@ body.app footer .link{display:none}
 </section>
 
 <section id="adminHome" hidden><h2>School overview</h2><p class="sub">A quick view of your school's records and recent activity.</p>
-<div id="overviewCounts"></div><h3>Recent activity</h3><div id="overviewActivity"></div></section>
+<div id="requestNotice"></div><div id="overviewCounts"></div><h3>Recent activity</h3><div id="overviewActivity"></div></section>
 
 <section id="adminStudents" hidden><h2>Students</h2><p class="sub">Search by admission number or name.</p>
 <div class="adminSearch"><label class="field"><span>Search students</span><input id="adminStudentQuery" type="search"></label>
@@ -518,7 +537,10 @@ body.app footer .link{display:none}
 <div class="adminSearch"><label class="field"><span>Search staff</span><input id="adminStaffQuery" type="search"></label>
 <button id="adminStaffSearch" type="button" class="ghost">Search</button></div><div id="adminStaffList"></div></section>
 
-<section id="adminParents" hidden><h2>Parents</h2><p class="sub">Search parent accounts.</p>
+<section id="adminParents" hidden><h2>Parents</h2><h3>Waiting for your approval</h3>
+<p class="sub">Check each request, for example by phoning the parent, before you approve. A parent sees nothing until you do.</p>
+<div id="adminParentRequests"></div>
+<h3>Parent accounts</h3><p class="sub">Search parent accounts.</p>
 <div class="adminSearch"><label class="field"><span>Search parents</span><input id="adminParentQuery" type="search"></label>
 <button id="adminParentSearch" type="button" class="ghost">Search</button></div><div id="adminParentList"></div></section>
 
@@ -601,7 +623,7 @@ function say(m, bad) {
 }
 function show(...ids) {
   document.querySelectorAll('section, #logout').forEach(e => e.hidden = !ids.includes(e.id));
-  const auth = ['login', 'register', 'plogin'].some(i => ids.includes(i));
+  const auth = ['login', 'register', 'plogin', 'parentreq'].some(i => ids.includes(i));
   $('adminNav').hidden = !isSchoolAdmin || auth;
   document.body.classList.toggle('auth', auth);
   document.body.classList.toggle('app', !auth);
@@ -736,6 +758,14 @@ async function loadAdminOverview() {
     return metric;
   }));
   fillActivity($('overviewActivity'), data.recent_activity);
+  const waiting = (await api('/admin/parent-requests')).length, notice = $('requestNotice');
+  notice.replaceChildren();
+  if (waiting) {
+    const box = el('div', ''), line = el('p', `${waiting} parent request${waiting > 1 ? 's' : ''} waiting for your approval.`);
+    const go = el('button', 'Review requests'); go.type = 'button'; go.className = 'ghost';
+    go.onclick = () => document.querySelector('[data-admin-go=adminParents]').click();
+    box.append(line, go); notice.append(box);
+  }
 }
 
 async function loadAdminStudents() {
@@ -752,6 +782,41 @@ async function loadAdminUsers(role, queryId, listId) {
   $(listId).replaceChildren(...rows.map(row =>
     el('div', `${row.full_name} — ${row.phone} (${row.role})${row.is_active ? '' : ' — inactive'}`)));
   if (!rows.length) $(listId).textContent = 'No matching accounts';
+}
+
+async function loadParentRequests() {
+  const rows = await api('/admin/parent-requests');
+  const box = $('adminParentRequests');
+  box.replaceChildren(...rows.map(r => {
+    const card = el('div', ''), acts = el('div', '');
+    acts.className = 'acts';
+    const check = !r.student_name ? 'No student has this admission number.'
+      : r.name_matches ? `Matches student: ${r.student_name}.`
+      : `Name does not match. The school record says: ${r.student_name}.`;
+    card.append(el('strong', `${r.full_name}, ${r.phone}`),
+      el('p', `Wants to be linked to ${r.child_name} (admission ${r.adm_no}).\n${check}\n` +
+        `Consent given ${new Date(r.consent_at).toLocaleString()}.` +
+        (r.has_account ? '\nThis phone number already has a parent account.' : '')));
+    card.lastChild.style.whiteSpace = 'pre-wrap';
+    const approve = (pick, label) => action(label, async () => {
+      await confirmBiometric();
+      await api(`/admin/parent-requests/${r.id}/approve`, {can_pick_up: pick});
+      bio = undefined;
+      await loadParentRequests();
+      await loadAdminUsers('parent', 'adminParentQuery', 'adminParentList');
+      say(`${r.full_name} approved`);
+    }, !pick);
+    if (r.student_name) acts.append(approve(false, 'Approve'), approve(true, 'Approve, may collect child'));
+    acts.append(action('Reject', async () => {
+      if (!confirm(`Reject the request from ${r.full_name}?`)) return;
+      await api(`/admin/parent-requests/${r.id}/reject`, {});
+      await loadParentRequests(); say('Request rejected');
+    }));
+    card.append(acts);
+    return card;
+  }));
+  if (!rows.length) box.textContent = 'No requests waiting';
+  return rows.length;
 }
 
 async function loadAdminActivity() {
@@ -1097,6 +1162,12 @@ on('fParent', async (data, form) => {
   bio = undefined; form.reset();
   say(r.existing_account ? 'Child linked to the existing parent account' : 'Parent added');
 });
+on('fParentReq', async (data, form) => {
+  data.consent = !!data.consent;
+  await api('/parents/request', data);
+  form.reset(); show('login');
+  say('Request sent. You can log in once the school approves it.');
+});
 on('fFees', async (data, form) => {
   await confirmBiometric();
   await api('/fees', data);
@@ -1112,7 +1183,7 @@ document.querySelectorAll('[data-admin-go]').forEach(button => button.onclick = 
     adminHome: loadAdminOverview,
     adminStudents: loadAdminStudents,
     adminStaff: () => loadAdminUsers('staff', 'adminStaffQuery', 'adminStaffList'),
-    adminParents: () => loadAdminUsers('parent', 'adminParentQuery', 'adminParentList'),
+    adminParents: async () => { await loadParentRequests(); await loadAdminUsers('parent', 'adminParentQuery', 'adminParentList'); },
     adminActivity: loadAdminActivity,
     adminSecurity: loadAdminSecurity
   };

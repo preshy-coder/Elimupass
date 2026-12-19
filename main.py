@@ -79,6 +79,7 @@ RATE_LIMITS = {
     "/auth/login": (30, 15 * 60),
     "/platform/login": (15, 15 * 60),
     "/schools/register": (5, 60 * 60),
+    "/parents/request": (10, 60 * 60),
 }
 _rate_limit_buckets = OrderedDict()
 _rate_limit_lock = threading.Lock()
@@ -286,6 +287,9 @@ from school import router as school_router
 app.include_router(school_router)
 from family import router as family_router
 app.include_router(family_router)
+
+from parent_requests import router as parent_requests_router
+app.include_router(parent_requests_router)
 
 from platform_admin import router as platform_router
 app.include_router(platform_router)
