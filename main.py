@@ -80,7 +80,9 @@ RATE_LIMITS = {
     "/platform/login": (15, 15 * 60),
     "/schools/register": (5, 60 * 60),
     "/parents/request": (10, 60 * 60),
+    "/schools/search": (120, 10 * 60),
 }
+RATE_LIMIT_METHOD = {"/schools/search": "GET"}   # everything else is limited on POST
 _rate_limit_buckets = OrderedDict()
 _rate_limit_lock = threading.Lock()
 
@@ -105,7 +107,7 @@ def rate_limit_retry_after(path, client_ip):
 
 @app.middleware("http")
 async def security_and_rate_limit(request: Request, call_next):
-    rule = RATE_LIMITS.get(request.url.path) if request.method == "POST" else None
+    rule = RATE_LIMITS.get(request.url.path) if request.method == RATE_LIMIT_METHOD.get(request.url.path, "POST") else None
     retry_after = None
     if rule:
         client_ip = request.client.host if request.client else "unknown"
@@ -288,6 +290,8 @@ app.include_router(school_router)
 from family import router as family_router
 app.include_router(family_router)
 
+from school_search import router as school_search_router
+app.include_router(school_search_router)
 from parent_requests import router as parent_requests_router
 app.include_router(parent_requests_router)
 

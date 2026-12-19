@@ -86,6 +86,14 @@ button.link:hover{background:none}
 .switch{margin:18px 0 0;color:var(--muted);font-size:.95rem}
 form button:not(.link){margin-top:6px}
 
+/* school picker */
+.pick-list{border:1px solid var(--line);border-radius:8px;background:#fff;margin-top:6px;overflow:hidden}
+form .pick-list button:not(.link){display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;padding:12px 14px;font-weight:500}
+form .pick-list button:not(.link):hover{background:rgba(26,107,79,.08)}
+.pick-list .none{padding:12px 14px;color:var(--muted);font-size:.95rem}
+.pick-chosen{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:11px 14px;margin:6px 0 0}
+.pick-chosen strong{font-weight:600}
+
 /* lists inside panels */
 #adminParentRequests>div{border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:6px;padding:14px;margin-bottom:12px;background:#fff}
 #adminParentRequests p{margin:6px 0 10px;font-size:.95rem}
@@ -386,9 +394,13 @@ body.app footer .link{display:none}
   <button type="button" class="ghost" data-admin-go="passkey">Passkey</button>
 </nav>
 
-<section id="login"><h2>Log in</h2><p class="sub">Enter the school code your administrator gave you.</p>
+<section id="login"><h2>Log in</h2><p class="sub">Find your school by name, then enter your phone number and password.</p>
 <form id="fLogin">
-<label class="field"><span>School code</span><input name="school_code" placeholder="SCH-123456" autocomplete="off" autocapitalize="characters" required></label>
+<div class="field" data-picker><span>Your school</span>
+<input type="search" class="pick-q" placeholder="Start typing your school's name" autocomplete="off" aria-label="School name">
+<input type="hidden" name="school_code">
+<div class="pick-list" role="listbox" hidden></div>
+<p class="pick-chosen" hidden><strong></strong><button type="button" class="link">Change</button></p></div>
 <label class="field"><span>Phone number</span><input name="phone" type="tel" inputmode="tel" placeholder="0712345678" autocomplete="username" required></label>
 <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
 <button>Log in</button></form>
@@ -408,7 +420,11 @@ body.app footer .link{display:none}
 
 <section id="parentreq" hidden><h2>Parent access</h2><p class="sub">Ask your child's school to link you to your child. You can log in once the school approves.</p>
 <form id="fParentReq">
-<label class="field"><span>School code</span><input name="school_code" placeholder="SCH-123456" autocomplete="off" autocapitalize="characters" required></label>
+<div class="field" data-picker><span>Your school</span>
+<input type="search" class="pick-q" placeholder="Start typing your school's name" autocomplete="off" aria-label="School name">
+<input type="hidden" name="school_code">
+<div class="pick-list" role="listbox" hidden></div>
+<p class="pick-chosen" hidden><strong></strong><button type="button" class="link">Change</button></p></div>
 <label class="field"><span>Your full name</span><input name="full_name" autocomplete="name" required></label>
 <label class="field"><span>Your phone number</span><input name="phone" type="tel" inputmode="tel" placeholder="0712345678" autocomplete="username" required></label>
 <label class="field"><span>Choose a password (8 or more characters)</span><input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
@@ -658,7 +674,7 @@ async function confirmBiometric() {
 function on(id, handler) {
   $(id).onsubmit = async e => {
     e.preventDefault();
-    const form = e.target, button = form.querySelector('button');
+    const form = e.target, button = form.querySelector('button:not([type=button])');
     button.disabled = true; say('');
     try {
       const data = Object.fromEntries(new FormData(form));
@@ -882,6 +898,7 @@ async function loadAdminSecurity() {
 }
 
 on('fLogin', async (data, form) => {
+  needSchool(data);
   token = bio = undefined;
   const r = await api('/auth/login', data);
   token = r.access_token; form.reset();
@@ -1123,10 +1140,49 @@ on('fPlogin', async (data, form) => {
   await loadPlatformOverview();
 });
 
+// type-ahead school list: nobody has to type or copy a school code
+function schoolPicker(form) {
+  const box = form.querySelector('[data-picker]'), q = box.querySelector('.pick-q'),
+        code = box.querySelector('[name=school_code]'), list = box.querySelector('.pick-list'),
+        chosen = box.querySelector('.pick-chosen');
+  let timer, seq = 0;
+  box.setSchool = (c, label) => {
+    code.value = c; chosen.querySelector('strong').textContent = label;
+    chosen.hidden = false; q.hidden = true; list.hidden = true;
+  };
+  const clear = () => { code.value = ''; chosen.hidden = true; q.hidden = false; q.value = ''; list.hidden = true; };
+  chosen.querySelector('button').onclick = () => { clear(); q.focus(); };
+  form.addEventListener('reset', () => setTimeout(clear, 0));
+  q.oninput = () => {
+    clearTimeout(timer);
+    const text = q.value.trim();
+    if (text.length < 3) { list.hidden = true; return; }
+    timer = setTimeout(async () => {
+      const mine = ++seq;
+      try {
+        const rows = await api('/schools/search?q=' + encodeURIComponent(text));
+        if (mine !== seq) return;               // a newer search is already running
+        const same = r => rows.filter(x => x.name === r.name && x.county === r.county).length > 1;
+        list.replaceChildren(...(rows.length ? rows.map(r => {
+          // two schools with the same name and county: show the code so they can be told apart
+          const label = `${r.name}, ${r.county}` + (same(r) ? ` (${r.code})` : '');
+          const b = el('button', label);
+          b.type = 'button'; b.setAttribute('role', 'option');
+          b.onclick = () => box.setSchool(r.code, label);
+          return b;
+        }) : [Object.assign(el('div', 'No approved school matches. Check the spelling, or ask your school.'), {className: 'none'})]));
+        list.hidden = false;
+      } catch (err) { list.hidden = true; }
+    }, 250);
+  };
+}
+schoolPicker($('fLogin')); schoolPicker($('fParentReq'));
+const needSchool = data => { if (!data.school_code) throw new Error('Type your school name and choose it from the list'); };
+
 on('fRegister', async (data, form) => {
   const r = await api('/schools/register', data);
   form.reset(); show('login');
-  $('fLogin').elements.school_code.value = r.school_code;
+  $('fLogin').querySelector('[data-picker]').setSchool(r.school_code, `${data.school_name}, ${data.county} (waiting for approval)`);
   say(`Registered. Your school code is ${r.school_code}. Log in once it is approved.`);
 });
 on('fChange', async (data, form) => {
@@ -1163,6 +1219,7 @@ on('fParent', async (data, form) => {
   say(r.existing_account ? 'Child linked to the existing parent account' : 'Parent added');
 });
 on('fParentReq', async (data, form) => {
+  needSchool(data);
   data.consent = !!data.consent;
   await api('/parents/request', data);
   form.reset(); show('login');
